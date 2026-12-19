@@ -1,0 +1,4 @@
+secrets.h
+*.db
+__pycache__/
+*.mp3

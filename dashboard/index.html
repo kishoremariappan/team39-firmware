@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>imaginoromansophilia</title>
+<style>
+  /* Font: Luciana if it is installed on this PC (or placed at dashboard/fonts/Luciana.ttf / .otf), else Lucida Sans */
+  @font-face {
+    font-family: "Luciana";
+    src: local("Luciana"), local("Luciana Regular"),
+         url("/fonts/Luciana.ttf") format("truetype"), url("/fonts/Luciana.otf") format("opentype");
+    font-display: swap;
+  }
+  :root {
+    --bg: #0a0503; --panel: rgba(24, 9, 5, .78); --line: #6a2a12; --text: #fff4ec; --muted: #d2ab98; --accent: #ff7a1a;
+    --green: #3ee6b0; --blue: #ffd23f; --red: #ff2d3a; --amber: #c792ff; --grey: #a98b80; --cyan: #ff4a2e;
+    --brand: "Luciana", "Lucida Sans", "Lucida Sans Unicode", "Lucida Grande", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    background: linear-gradient(180deg, #0a0503, #2a0e06);   /* only shown until the scene loads */
+    font: 15px/1.5 var(--brand);
+  }
+  /* Animated warehouse scene behind everything. A video, if provided, replaces it. */
+  #scene, #bgvideo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; }
+  #bgvideo { object-fit: cover; display: none; }
+  .veil { position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 100%); pointer-events: none; }
+  @keyframes shine { to { background-position: 300% 0; } }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 24px; flex-wrap: wrap;
+    margin-bottom: 18px; background: rgba(24, 9, 5, .7); border-radius: 14px; backdrop-filter: blur(5px);
+    border: 1px solid var(--line); border-left: 6px solid var(--accent);
+    box-shadow: 0 0 40px rgba(255, 122, 26, .14), 0 10px 30px rgba(0, 0, 0, .5);
+  }
+  h1 {
+    margin: 0; font-family: var(--brand); font-weight: 700; font-size: clamp(20px, 7vw, 54px);
+    line-height: 1.05; letter-spacing: .5px; overflow-wrap: anywhere; color: #fff;
+    background: linear-gradient(90deg, #ff7a1a, #ffe0c2, #ff4a2e, #ff7a1a); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: shine 9s linear infinite; filter: drop-shadow(0 0 16px rgba(255, 122, 26, .45));
+  }
+  h1 small {
+    display: block; font-size: 13px; font-weight: 400;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-top: 8px;
+  }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0,0,0,.45); color: var(--text); font-size: 13px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grey); }
+  .pill.live .dot { background: var(--green); box-shadow: 0 0 9px var(--green); }
+  .pill.down .dot { background: var(--red); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card, section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    backdrop-filter: blur(5px); box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .card { padding: 16px 18px; border-top: 3px solid var(--accent); }
+  .card .label { color: var(--muted); font-size: 13px; }
+  .card .value { font-size: 38px; font-weight: 700; margin-top: 2px; }
+  .card.alert { border-top-color: var(--red); box-shadow: 0 0 28px rgba(255, 45, 58, .3), 0 10px 30px rgba(0, 0, 0, .55); }
+  .card.alert .value { color: var(--red); text-shadow: 0 0 14px rgba(255, 45, 58, .7); }
+  section { padding: 18px; margin-bottom: 18px; }
+  h2 { margin: 0 0 14px; font-family: var(--brand); font-weight: 700; font-size: 19px; color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+  .bars .row { display: grid; grid-template-columns: 110px 1fr 40px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 14px; }
+  .bar { height: 10px; border-radius: 6px; background: #150703; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 6px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid #3a160a; white-space: nowrap; }
+  td.msg { white-space: normal; min-width: 180px; color: var(--muted); }
+  tr.theft td { background: rgba(255, 45, 58, .16); }
+  tr.theft td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .b-store { background: rgba(62,230,176,.14); color: var(--green); }
+  .b-production { background: rgba(255,210,63,.15); color: var(--blue); }
+  .b-theft_alert { background: var(--red); color: #fff; box-shadow: 0 0 12px rgba(255,45,58,.6); }
+  .b-low_stock { background: rgba(199,146,255,.14); color: var(--amber); }
+  .b-reading { background: rgba(169,139,128,.2); color: #e6cfc2; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  input, button { font: inherit; border-radius: 9px; border: 1px solid var(--line); background: #100502; color: var(--text); padding: 8px 12px; }
+  input::placeholder { color: #5e6a82; }
+  input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(255,74,46,.28); }
+  input { min-width: 0; flex: 1 1 100px; width: 100%; }
+  button { cursor: pointer; background: var(--accent); border-color: var(--accent); color: #1a0800; font-weight: 700; }
+  button:hover { filter: brightness(1.1); }
+  button.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  button.ghost.on { background: rgba(255,122,26,.16); color: var(--accent); border-color: var(--accent); }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .empty { color: var(--muted); padding: 22px 6px; text-align: center; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<video id="bgvideo" muted loop playsinline preload="auto"></video>
+<div class="veil"></div>
+<div class="wrap">
+  <header>
+    <h1>imaginoromansophilia</h1>
+    <span class="pill" id="status"><span class="dot"></span><span id="statusText">Connecting&hellip;</span></span>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="label">Total events</div><div class="value" id="cTotal">0</div></div>
+    <div class="card alert"><div class="label">Missing / loss alerts</div><div class="value" id="cAlerts">0</div></div>
+    <div class="card"><div class="label">Items tracked</div><div class="value" id="cItems">0</div></div>
+    <div class="card"><div class="label">Items in stock (expected)</div><div class="value" id="cQty">0</div></div>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Expected stock</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Material</th><th>Tag ID</th><th>Left</th><th>Start</th><th>To production</th><th>Sheet mm</th><th>Updated</th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+      </div>
+      <form id="stockForm">
+        <input id="stockItem" placeholder="Material, e.g. Ac sheet 3mm" maxlength="40" required>
+        <input id="stockQty" type="number" min="0" placeholder="Quantity" required style="flex: 0 1 110px">
+        <button type="submit">Set quantity</button>
+      </form>
+      <div class="note">Store and production events from the board change this automatically.</div>
+    </section>
+
+    <section>
+      <h2>Event breakdown</h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="toolbar">
+      <h2 style="margin:0">Activity log</h2>
+      <div>
+        <button class="ghost on" id="fAll">All</button>
+        <button class="ghost" id="fAlerts">Missing / loss only</button>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Material</th><th>Qty</th><th>Height mm</th><th>IR in</th><th>IR out</th><th>Message</th></tr></thead>
+        <tbody id="eventBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>No events yet. Send one from the board, or run send_test.py.</div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "—").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LABELS = { store: "Store", production: "Production", theft_alert: "Missing / loss", low_stock: "Low stock", reading: "Reading" };
+const COLORS = { store: "var(--green)", production: "var(--blue)", theft_alert: "var(--red)", low_stock: "var(--amber)", reading: "var(--grey)" };
+let alertsOnly = false;
+
+function when(ts) {
+  if (!ts) return "—";
+  const d = new Date(ts);
+  return isNaN(d) ? esc(ts) : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function setStatus(ok, last) {
+  $("status").className = "pill " + (ok ? "live" : "down");
+  $("statusText").textContent = ok
+    ? (last ? "Live · last event " + when(last) : "Live · waiting for first event")
+    : "Server not reachable";
+}
+
+function render(summary, events) {
+  const counts = summary.counts || {};
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $("cTotal").textContent = total;
+  $("cAlerts").textContent = counts.theft_alert || 0;
+  $("cItems").textContent = summary.stock.length;
+  $("cQty").textContent = summary.stock.reduce((a, s) => a + s.expected_qty, 0);
+
+  $("stockBody").innerHTML = summary.stock.length
+    ? summary.stock.map((s) => `<tr><td>${esc(s.item)}</td><td>${esc(s.tag_uid ?? "-")}</td><td><strong>${esc(s.expected_qty)}</strong></td><td>${esc(s.start_qty ?? "-")}</td><td>${esc(s.production_total ?? "-")}</td><td>${esc(s.thickness_mm ?? "-")}</td><td>${when(s.updated)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">No materials yet. Add one below.</td></tr>`;
+
+  $("bars").innerHTML = Object.keys(LABELS).map((k) => {
+    const n = counts[k] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return `<div class="row"><span>${LABELS[k]}</span><div class="bar"><span style="width:${pct}%;background:${COLORS[k]}"></span></div><span>${n}</span></div>`;
+  }).join("");
+
+  $("eventBody").innerHTML = events.map((e) => `
+    <tr class="${e.kind === "theft_alert" ? "theft" : ""}">
+      <td>${when(e.ts)}</td>
+      <td><span class="badge b-${esc(e.kind)}">${esc(LABELS[e.kind] || e.kind)}</span></td>
+      <td>${esc(e.item)}</td><td>${esc(e.quantity)}</td><td>${esc(e.height_mm)}</td>
+      <td>${esc(e.ir_in)}</td><td>${esc(e.ir_out)}</td><td class="msg">${esc(e.message)}</td>
+    </tr>`).join("");
+  $("empty").hidden = events.length > 0;
+}
+
+async function load() {
+  try {
+    const url = "/api/events?limit=200" + (alertsOnly ? "&alerts=1" : "");
+    const [summary, events] = await Promise.all([
+      fetch("/api/summary").then((r) => r.json()),
+      fetch(url).then((r) => r.json()),
+    ]);
+    render(summary, events);
+    setStatus(true, summary.last_seen);
+  } catch (err) {
+    setStatus(false);
+  }
+}
+
+$("stockForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const res = await fetch("/api/stock", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ item: $("stockItem").value, expected_qty: $("stockQty").value }),
+  });
+  if (res.ok) { $("stockItem").value = ""; $("stockQty").value = ""; load(); }
+  else { alert("Could not save: " + (await res.json()).error); }
+});
+
+function setFilter(onlyAlerts) {
+  alertsOnly = onlyAlerts;
+  $("fAll").classList.toggle("on", !onlyAlerts);
+  $("fAlerts").classList.toggle("on", onlyAlerts);
+  load();
+}
+$("fAll").onclick = () => setFilter(false);
+$("fAlerts").onclick = () => setFilter(true);
+
+load();
+setInterval(load, 3000);
+
+/* ---------- Background music ---------- */
+(function music() {
+  const song = new Audio("/media/background.mp3");
+  song.loop = true;
+  song.volume = 0.4;
+  // Always playing, no button. Browsers may block sound until the first click or key press,
+  // so start it then if the page could not start it on its own.
+  const start = () => { if (song.paused) song.play().catch(() => {}); };
+  start();
+  ["pointerdown", "keydown", "touchstart"].forEach((name) => document.addEventListener(name, start));
+})();
+
+/* ---------- Background: dark neon smart-warehouse (racks, conveyor, scanner, sparks) ---------- */
+(function scene() {
+  const cv = $("scene"), cx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const AMBER = "255,122,26", CYAN = "255,74,46", GREEN = "62,230,176", RED = "255,45,58";
+  const FONT = '"Luciana","Lucida Sans","Lucida Sans Unicode",sans-serif';
+
+  // Same pseudo-random numbers every time, so the layout does not change on resize.
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  let boxes = [], racks = [], sparks = [];
+  const TAGS = ["SCAN OK", "ID 04A1", "IN  +1", "OUT -1", "AC 3MM", "STACK OK"];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = cv.width = Math.floor(innerWidth * dpr);
+    H = cv.height = Math.floor(innerHeight * dpr);
+
+    let r = rng(7); boxes = [];
+    for (let x = -200 * dpr; x < W + 200 * dpr; ) {
+      const w = (60 + r() * 50) * dpr, h = (40 + r() * 45) * dpr;
+      boxes.push({ x, w, h, hue: r() > .5 ? AMBER : CYAN, scanned: -99, tag: TAGS[Math.floor(r() * TAGS.length)] });
+      x += w + (90 + r() * 140) * dpr;
+    }
+
+    r = rng(21); racks = [];
+    const top = H * .10, bottom = H * .60, levels = 4, bay = 170 * dpr, lh = (bottom - top) / levels;
+    for (let bx = -20 * dpr; bx < W + bay; bx += bay)
+      for (let l = 0; l < levels; l++) {
+        let x = bx + 12 * dpr;
+        while (x < bx + bay - 40 * dpr) {
+          if (r() > .25) {
+            const w = (26 + r() * 36) * dpr, h = (20 + r() * 30) * dpr;
+            racks.push({ x, y: top + l * lh + lh - 8 * dpr - h, w, h, lit: r() > .55, hue: r() > .5 ? AMBER : CYAN, ph: r() * 6.28 });
+            x += w + 5 * dpr;
+          } else x += 36 * dpr;
+        }
+      }
+    racks.bay = bay; racks.top = top; racks.bottom = bottom; racks.lh = lh; racks.levels = levels;
+
+    r = rng(99); sparks = [];
+    for (let i = 0; i < 70; i++) sparks.push({ x: r() * W, y: r() * H, s: (.5 + r() * 1.6) * dpr, v: (6 + r() * 18) * dpr, ph: r() * 6.28, hue: r() > .5 ? AMBER : CYAN });
+  }
+
+  function backdrop(t) {
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#080302"); g.addColorStop(.55, "#1f0a04"); g.addColorStop(1, "#0a0503");
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // ceiling light cones
+    [.16, .5, .84].forEach((p, i) => {
+      const f = .85 + .15 * Math.sin(t * 1.3 + i * 2);
+      const c = cx.createLinearGradient(0, 0, 0, H * .7);
+      c.addColorStop(0, `rgba(${AMBER},${.22 * f})`); c.addColorStop(1, `rgba(${AMBER},0)`);
+      cx.fillStyle = c; cx.beginPath();
+      cx.moveTo(W * p - 24 * dpr, 0); cx.lineTo(W * p + 24 * dpr, 0);
+      cx.lineTo(W * p + 190 * dpr, H * .7); cx.lineTo(W * p - 190 * dpr, H * .7); cx.fill();
+      cx.fillStyle = `rgba(255,225,190,${.9 * f})`; cx.fillRect(W * p - 40 * dpr, 4 * dpr, 80 * dpr, 5 * dpr);
+    });
+  }
+
+  function drawRacks(t) {
+    // uprights and beams (dark steel with a faint glowing edge)
+    for (let bx = -20 * dpr; bx < W + racks.bay; bx += racks.bay) {
+      cx.fillStyle = "#2b0f05"; cx.fillRect(bx - 4 * dpr, racks.top - 8 * dpr, 7 * dpr, racks.bottom - racks.top + 12 * dpr);
+      for (let l = 0; l < racks.levels; l++) {
+        const y = racks.top + l * racks.lh + racks.lh - 8 * dpr;
+        cx.fillStyle = "#4a1b0a"; cx.fillRect(bx, y, racks.bay - 6 * dpr, 6 * dpr);
+        cx.fillStyle = `rgba(${CYAN},.28)`; cx.fillRect(bx, y, racks.bay - 6 * dpr, 1.5 * dpr);
+      }
+    }
+    for (const b of racks) {
+      cx.fillStyle = "#1c0903"; cx.fillRect(b.x, b.y, b.w, b.h);
+      if (b.lit) {
+        const a = .35 + .3 * Math.sin(t * 1.2 + b.ph);
+        cx.fillStyle = `rgba(${b.hue},${a})`; cx.fillRect(b.x + 2 * dpr, b.y + b.h - 5 * dpr, b.w - 4 * dpr, 2 * dpr);   // status strip
+        cx.strokeStyle = `rgba(${b.hue},${a * .7})`; cx.lineWidth = dpr; cx.strokeRect(b.x, b.y, b.w, b.h);
+      }
+    }
+  }
+
+  function floor(t) {
+    const hy = H * .62, vx = W / 2;
+    const fg = cx.createLinearGradient(0, hy, 0, H);
+    fg.addColorStop(0, "#120602"); fg.addColorStop(1, "#050201");
+    cx.fillStyle = fg; cx.fillRect(0, hy, W, H - hy);
+    cx.lineWidth = dpr;
+    for (let i = -16; i <= 16; i++) {                       // lines running to the horizon
+      cx.strokeStyle = `rgba(${CYAN},${.17 - Math.abs(i) * .007})`;
+      cx.beginPath(); cx.moveTo(vx + i * 14 * dpr, hy); cx.lineTo(vx + i * 150 * dpr, H); cx.stroke();
+    }
+    const run = (t * .35) % 1;
+    for (let k = 0; k < 9; k++) {                           // lines moving toward the viewer
+      const p = (k + run) / 9, y = hy + (H - hy) * p * p;
+      cx.strokeStyle = `rgba(${CYAN},${.05 + .16 * p})`;
+      cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
+    }
+    const glow = cx.createLinearGradient(0, hy - 30 * dpr, 0, hy + 40 * dpr);
+    glow.addColorStop(0, `rgba(${CYAN},0)`); glow.addColorStop(.5, `rgba(${CYAN},.22)`); glow.addColorStop(1, `rgba(${CYAN},0)`);
+    cx.fillStyle = glow; cx.fillRect(0, hy - 30 * dpr, W, 70 * dpr);
+  }
+
+  function tagBubble(x, y, text, hue, a) {
+    cx.font = `${11 * dpr}px ${FONT}`;
+    const w = cx.measureText(text).width + 16 * dpr, h = 20 * dpr;
+    cx.fillStyle = `rgba(8,3,1,${.85 * a})`; cx.fillRect(x - w / 2, y - h, w, h);
+    cx.strokeStyle = `rgba(${hue},${a})`; cx.lineWidth = dpr; cx.strokeRect(x - w / 2, y - h, w, h);
+    cx.fillStyle = `rgba(${hue},${a})`; cx.textAlign = "center"; cx.fillText(text, x, y - 6 * dpr);
+    cx.fillRect(x - 1 * dpr, y, 2 * dpr, 8 * dpr);
+  }
+
+  function conveyor(t) {
+    const y = H * .74, bh = 24 * dpr, speed = 80 * dpr, sx = W * .5;
+    cx.fillStyle = "#100502"; cx.fillRect(0, y, W, bh);
+    cx.fillStyle = "#6e2c0f";
+    const off = (t * speed) % (36 * dpr);
+    for (let x = -36 * dpr + off; x < W; x += 36 * dpr) cx.fillRect(x, y + 4 * dpr, 18 * dpr, bh - 8 * dpr);
+    cx.fillStyle = `rgba(${AMBER},.9)`; cx.fillRect(0, y + bh, W, 3 * dpr);
+    const eg = cx.createLinearGradient(0, y + bh, 0, y + bh + 30 * dpr);
+    eg.addColorStop(0, `rgba(${AMBER},.35)`); eg.addColorStop(1, `rgba(${AMBER},0)`);
+    cx.fillStyle = eg; cx.fillRect(0, y + bh + 3 * dpr, W, 30 * dpr);
+    cx.fillStyle = "#170802"; cx.fillRect(0, y + bh + 3 * dpr, W, 10 * dpr);
+
+    const last = boxes[boxes.length - 1];
+    const span = last.x + last.w + 230 * dpr + 200 * dpr;
+    const sweep = (Math.sin(t * 2.2) * .5 + .5);            // scanner beam sweeps up and down
+    const tags = [];
+    for (const b of boxes) {
+      const x = ((b.x + t * speed + 200 * dpr) % span) - 200 * dpr, by = y - b.h;
+      cx.fillStyle = "#170802"; cx.fillRect(x, by, b.w, b.h);
+      cx.strokeStyle = `rgba(${b.hue},.85)`; cx.lineWidth = 1.5 * dpr; cx.strokeRect(x, by, b.w, b.h);
+      cx.fillStyle = `rgba(${b.hue},.12)`; cx.fillRect(x, by, b.w, b.h);
+      cx.fillStyle = `rgba(${b.hue},.7)`; cx.fillRect(x + b.w / 2 - 2 * dpr, by, 4 * dpr, b.h);
+      if (x < sx && x + b.w > sx && t - b.scanned > 4) b.scanned = t;
+      const age = t - b.scanned;
+      if (age >= 0 && age < 2.2) tags.push({ x: x + b.w / 2, y: by - 14 * dpr, b, a: Math.min(1, (2.2 - age) * 1.2) });
+    }
+    for (const tg of tags) tagBubble(tg.x, tg.y, tg.b.tag, tg.b.tag.startsWith("OUT") ? RED : GREEN, tg.a);
+
+    // scanner arch
+    cx.fillStyle = "#80330f";
+    cx.fillRect(sx - 95 * dpr, y - 140 * dpr, 9 * dpr, 140 * dpr + bh);
+    cx.fillRect(sx + 86 * dpr, y - 140 * dpr, 9 * dpr, 140 * dpr + bh);
+    cx.fillRect(sx - 95 * dpr, y - 150 * dpr, 190 * dpr, 11 * dpr);
+    cx.fillStyle = `rgba(${CYAN},.9)`; cx.fillRect(sx - 95 * dpr, y - 150 * dpr, 190 * dpr, 1.5 * dpr);
+    const ly = y - 140 * dpr + sweep * 138 * dpr;
+    const lg = cx.createLinearGradient(sx - 90 * dpr, 0, sx + 90 * dpr, 0);
+    lg.addColorStop(0, `rgba(${RED},0)`); lg.addColorStop(.5, `rgba(${RED},.95)`); lg.addColorStop(1, `rgba(${RED},0)`);
+    cx.fillStyle = lg; cx.fillRect(sx - 90 * dpr, ly - 1 * dpr, 180 * dpr, 2.5 * dpr);
+    cx.fillStyle = `rgba(${RED},.08)`; cx.fillRect(sx - 90 * dpr, y - 140 * dpr, 180 * dpr, 140 * dpr);
+  }
+
+  function gears(t) {
+    const g = (x, y, R, n, a, al) => {
+      cx.save(); cx.translate(x, y); cx.rotate(a);
+      cx.strokeStyle = `rgba(${AMBER},${al})`; cx.lineWidth = 3 * dpr; cx.beginPath();
+      for (let i = 0; i < n * 2; i++) { const an = i * Math.PI / n, rr = i % 2 ? R * .86 : R; const px = Math.cos(an) * rr, py = Math.sin(an) * rr; i ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+      cx.closePath(); cx.stroke(); cx.beginPath(); cx.arc(0, 0, R * .3, 0, 7); cx.stroke(); cx.restore();
+    };
+    g(W * .07, H * .86, 80 * dpr, 12, t * .25, .22);
+    g(W * .07 + 128 * dpr, H * .86 + 50 * dpr, 52 * dpr, 8, -t * .375 + .2, .2);
+    g(W * .94, H * .86, 95 * dpr, 14, -t * .2, .18);
+  }
+
+  function sparkle(dt, t) {
+    for (const s of sparks) {
+      s.y -= s.v * dt; s.x += Math.sin(t * .6 + s.ph) * 6 * dpr * dt;
+      if (s.y < -10) { s.y = H + 10; s.x = Math.random() * W; }
+      const a = .25 + .35 * Math.sin(t * 1.5 + s.ph);
+      cx.fillStyle = `rgba(${s.hue},${Math.max(.05, a)})`; cx.beginPath(); cx.arc(s.x, s.y, s.s, 0, 7); cx.fill();
+    }
+  }
+
+  let prev = 0;
+  function frame(ms) {
+    const t = ms / 1000, dt = prev ? Math.min(t - prev, .1) : 0; prev = t;
+    backdrop(t); drawRacks(t); floor(t); gears(t); conveyor(t); sparkle(dt, t);
+    if (!still) requestAnimationFrame(frame);
+  }
+
+  addEventListener("resize", () => { resize(); if (still) frame(0); });
+  resize();
+  requestAnimationFrame(frame);
+
+  // Optional real video: put a file at dashboard/media/background.mp4 (or .webm) and it plays instead.
+  const vid = $("bgvideo");
+  function tryVideo(src, next) {
+    vid.onloadeddata = () => { vid.style.display = "block"; cv.style.display = "none"; vid.play().catch(() => {}); };
+    vid.onerror = next || (() => {});
+    vid.src = src;
+  }
+  tryVideo("/media/background.mp4", () => tryVideo("/media/background.webm"));
+})();
+</script>
+</body>
+</html>
